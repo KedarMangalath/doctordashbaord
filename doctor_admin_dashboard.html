@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>OMNIA — Doctor Admin</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;1,9..40,300&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #F7F8FA; --surface: #FFFFFF; --sidebar: #0F1117; --sidebar-hover: #1A1D27;
+    --text-primary: #0F1117; --text-secondary: #6B7280; --text-muted: #9CA3AF;
+    --border: #E8EAF0; --accent: #6C5CE7; --accent-soft: #EDE9FE;
+    --green: #10B981; --green-soft: #D1FAE5; --amber: #F59E0B; --amber-soft: #FEF3C7;
+    --red: #EF4444; --red-soft: #FEE2E2; --blue: #3B82F6; --blue-soft: #DBEAFE;
+    --radius: 12px; --radius-sm: 8px;
+    --shadow: 0 1px 3px rgba(0,0,0,.06), 0 4px 16px rgba(0,0,0,.04);
+  }
+  html, body { height: 100%; font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--text-primary); }
+  .layout { display: flex; height: 100vh; overflow: hidden; }
+
+  /* SIDEBAR */
+  .sidebar { width: 240px; min-width: 240px; background: var(--sidebar); display: flex; flex-direction: column; overflow-y: auto; }
+  .sidebar-logo { padding: 24px 20px 20px; border-bottom: 1px solid rgba(255,255,255,.06); display: flex; align-items: center; gap: 10px; }
+  .logo-icon { width: 32px; height: 32px; border-radius: 8px; background: var(--accent); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .logo-text { color: #fff; font-weight: 600; font-size: 15px; }
+  .logo-badge { margin-left: auto; background: rgba(255,255,255,.1); color: rgba(255,255,255,.5); font-size: 10px; font-weight: 600; padding: 2px 7px; border-radius: 99px; letter-spacing: .5px; }
+  .sidebar-section { padding: 18px 12px 4px; }
+  .sidebar-label { font-size: 10px; font-weight: 600; letter-spacing: 1px; color: rgba(255,255,255,.25); text-transform: uppercase; padding: 0 8px; margin-bottom: 6px; }
+  .nav-item { display: flex; align-items: center; gap: 10px; padding: 9px 12px; border-radius: var(--radius-sm); color: rgba(255,255,255,.55); font-size: 13.5px; cursor: pointer; transition: all .15s; margin-bottom: 2px; }
+  .nav-item:hover { background: var(--sidebar-hover); color: rgba(255,255,255,.85); }
+  .nav-item.active { background: var(--accent); color: #fff; font-weight: 500; }
+  .nav-item .icon { font-size: 14px; width: 18px; text-align: center; }
+  .nav-badge { margin-left: auto; background: rgba(255,255,255,.12); color: rgba(255,255,255,.6); font-size: 10px; font-weight: 600; padding: 1px 6px; border-radius: 99px; font-family: 'DM Mono', monospace; }
+  .nav-item.active .nav-badge { background: rgba(255,255,255,.2); color: #fff; }
+  .notif-dot { width: 7px; height: 7px; border-radius: 50%; background: var(--red); display: inline-block; margin-left: 4px; margin-bottom: 1px; }
+  .sidebar-footer { margin-top: auto; padding: 14px 12px; border-top: 1px solid rgba(255,255,255,.06); }
+  .user-row { display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: var(--radius-sm); cursor: pointer; }
+  .user-row:hover { background: var(--sidebar-hover); }
+  .user-avatar { width: 30px; height: 30px; border-radius: 50%; background: var(--accent); display: flex; align-items: center; justify-content: center; color: #fff; font-size: 11px; font-weight: 700; flex-shrink: 0; }
+  .user-name { color: rgba(255,255,255,.8); font-size: 13px; font-weight: 500; }
+  .user-role { color: rgba(255,255,255,.35); font-size: 11px; }
+
+  /* MAIN */
+  .main { flex: 1; overflow-y: auto; display: flex; flex-direction: column; }
+  .topbar { background: var(--surface); border-bottom: 1px solid var(--border); padding: 14px 32px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 10; }
+  .page-title { font-size: 16px; font-weight: 600; }
+  .page-subtitle { font-size: 12px; color: var(--text-muted); margin-top: 1px; }
+  .topbar-actions { margin-left: auto; display: flex; align-items: center; gap: 10px; }
+  .date-pill { background: var(--bg); border: 1px solid var(--border); padding: 6px 12px; border-radius: var(--radius-sm); font-size: 12px; color: var(--text-secondary); font-family: 'DM Mono', monospace; }
+  .btn { padding: 7px 14px; border-radius: var(--radius-sm); font-size: 13px; font-weight: 500; cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; transition: all .15s; display: flex; align-items: center; gap: 6px; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { background: #5a4bd1; }
+  .btn-ghost { background: var(--bg); color: var(--text-secondary); border: 1px solid var(--border); }
+  .btn-ghost:hover { background: var(--border); }
+  .content { padding: 28px 32px; flex: 1; }
+
+  /* PAGES */
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* STAT CARDS */
+  .stat-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; margin-bottom: 24px; }
+  .stat-card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px; box-shadow: var(--shadow); }
+  .stat-top { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 12px; }
+  .stat-icon { width: 36px; height: 36px; border-radius: var(--radius-sm); display: flex; align-items: center; justify-content: center; font-size: 16px; }
+  .stat-change { font-size: 11.5px; font-weight: 600; display: flex; align-items: center; gap: 3px; padding: 3px 7px; border-radius: 99px; }
+  .stat-change.up { color: var(--green); background: var(--green-soft); }
+  .stat-change.down { color: var(--red); background: var(--red-soft); }
+  .stat-change.neutral { color: var(--text-muted); background: var(--bg); }
+  .stat-value { font-size: 28px; font-weight: 600; font-family: 'DM Mono', monospace; letter-spacing: -1px; line-height: 1; }
+  .stat-label { font-size: 12.5px; color: var(--text-secondary); margin-top: 4px; }
+
+  /* CARDS & CHARTS */
+  .chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .chart-grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 24px; }
+  .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .three-col { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 16px; margin-bottom: 20px; }
+  .card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 22px; box-shadow: var(--shadow); }
+  .card-header { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; }
+  .card-title { font-size: 14px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
+  .card-title .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); flex-shrink: 0; }
+  .card-action { font-size: 12px; color: var(--accent); cursor: pointer; font-weight: 500; }
+  .tab-row { display: flex; gap: 4px; }
+  .tab-btn { padding: 5px 11px; border-radius: 6px; font-size: 12px; cursor: pointer; border: none; font-family: 'DM Sans', sans-serif; background: transparent; color: var(--text-muted); font-weight: 500; transition: all .12s; }
+  .tab-btn.active { background: var(--accent-soft); color: var(--accent); }
+  canvas { max-height: 210px; }
+
+  /* TABLE */
+  .table-wrap { overflow-x: auto; }
+  table { width: 100%; border-collapse: collapse; font-size: 13.5px; }
+  thead th { text-align: left; padding: 10px 14px; font-size: 11px; font-weight: 600; letter-spacing: .5px; color: var(--text-muted); text-transform: uppercase; border-bottom: 1px solid var(--border); background: var(--bg); }
+  tbody tr { border-bottom: 1px solid var(--border); transition: background .1s; cursor: pointer; }
+  tbody tr:last-child { border-bottom: none; }
+  tbody tr:hover { background: #FAFBFF; }
+  td { padding: 13px 14px; vertical-align: middle; }
+  .doctor-cell { display: flex; align-items: center; gap: 10px; }
+  .doc-avatar { width: 32px; height: 32px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 11px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .doc-name { font-weight: 500; font-size: 13.5px; }
+  .doc-spec { font-size: 11.5px; color: var(--text-muted); }
+  .badge { padding: 3px 9px; border-radius: 99px; font-size: 11.5px; font-weight: 500; display: inline-block; }
+  .badge-green { background: var(--green-soft); color: var(--green); }
+  .badge-amber { background: var(--amber-soft); color: #92400e; }
+  .badge-red { background: var(--red-soft); color: var(--red); }
+  .badge-blue { background: var(--blue-soft); color: var(--blue); }
+  .badge-purple { background: var(--accent-soft); color: var(--accent); }
+  .mono { font-family: 'DM Mono', monospace; font-size: 12.5px; }
+  .progress-bar { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; min-width: 80px; }
+  .progress-fill { height: 100%; border-radius: 99px; background: var(--accent); }
+
+  /* SPARKLINE */
+  .sparkline { display: flex; align-items: flex-end; gap: 2px; height: 26px; }
+  .spark-bar { flex: 1; border-radius: 2px 2px 0 0; min-width: 4px; background: var(--accent-soft); }
+  .spark-bar.hi { background: var(--accent); }
+
+  /* ALERTS */
+  .alert-strip { border-radius: var(--radius-sm); padding: 12px 16px; font-size: 13px; display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+  .alert-strip.warn { background: var(--amber-soft); color: #92400e; border-left: 3px solid var(--amber); }
+  .alert-strip.info { background: var(--blue-soft); color: #1e40af; border-left: 3px solid var(--blue); }
+  .alert-strip.success { background: var(--green-soft); color: #065f46; border-left: 3px solid var(--green); }
+
+  /* INSIGHTS */
+  .insight-card { border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; background: var(--surface); display: flex; gap: 14px; align-items: flex-start; }
+  .insight-icon { width: 36px; height: 36px; border-radius: 8px; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-size: 17px; }
+  .insight-title { font-size: 13px; font-weight: 600; margin-bottom: 5px; }
+  .insight-body { font-size: 12.5px; color: var(--text-secondary); line-height: 1.55; }
+  .insight-chip { display: inline-block; margin-top: 9px; font-size: 11px; font-weight: 600; padding: 2px 9px; border-radius: 99px; }
+
+  /* DOC HERO */
+  .doc-hero { background: linear-gradient(135deg, #0F1117 0%, #1e1f2e 100%); border-radius: var(--radius); padding: 24px 28px; margin-bottom: 20px; display: flex; align-items: center; gap: 20px; color: #fff; }
+  .doc-hero-avatar { width: 54px; height: 54px; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0; }
+  .doc-hero-name { font-size: 20px; font-weight: 600; }
+  .doc-hero-meta { font-size: 13px; color: rgba(255,255,255,.45); margin-top: 2px; }
+  .doc-hero-stats { margin-left: auto; display: flex; gap: 32px; }
+  .doc-stat-val { font-size: 22px; font-weight: 600; font-family: 'DM Mono', monospace; color: #fff; }
+  .doc-stat-label { font-size: 11px; color: rgba(255,255,255,.35); text-transform: uppercase; letter-spacing: .5px; margin-top: 2px; }
+
+  /* LOG ROWS */
+  .log-row { display: flex; align-items: center; gap: 14px; padding: 12px 0; border-bottom: 1px solid var(--border); }
+  .log-row:last-child { border-bottom: none; }
+  .log-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+  .log-dot.ok { background: var(--green); }
+  .log-dot.err { background: var(--red); }
+
+  /* SEARCH */
+  .search-wrap { position: relative; }
+  .search-bar { width: 100%; padding: 9px 14px 9px 36px; border: 1px solid var(--border); border-radius: var(--radius-sm); font-size: 13px; font-family: 'DM Sans', sans-serif; background: var(--surface); color: var(--text-primary); outline: none; transition: border-color .15s; }
+  .search-bar:focus { border-color: var(--accent); }
+  .search-icon { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); color: var(--text-muted); font-size: 14px; pointer-events: none; }
+
+  .filter-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+  .chip { padding: 5px 13px; border-radius: 99px; font-size: 12.5px; font-weight: 500; cursor: pointer; border: 1px solid var(--border); background: var(--surface); color: var(--text-secondary); transition: all .12s; }
+  .chip.active { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+</style>
+</head>
+<body>
+<div class="layout">
+
+<!-- SIDEBAR -->
+<aside class="sidebar">
+  <div class="sidebar-logo">
+    <div class="logo-icon">🩺</div>
+    <span class="logo-text">OMNIA</span>
+    <span class="logo-badge">ADMIN</span>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Overview</div>
+    <div class="nav-item active" onclick="showPage('overview',this)"><span class="icon">📊</span>Dashboard</div>
+    <div class="nav-item" onclick="showPage('ai-insights',this)"><span class="icon">✨</span>AI Insights</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Doctors</div>
+    <div class="nav-item" onclick="showPage('doctors',this)"><span class="icon">👨‍⚕️</span>All Doctors<span class="nav-badge">12</span></div>
+    <div class="nav-item" onclick="showPage('doctor-detail',this)"><span class="icon">🔍</span>Doctor Profile</div>
+    <div class="nav-item" onclick="showPage('usage',this)"><span class="icon">📈</span>Usage Analytics</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">Records</div>
+    <div class="nav-item" onclick="showPage('transactions',this)"><span class="icon">🗂</span>Transactions<span class="nav-badge">158</span></div>
+    <div class="nav-item" onclick="showPage('diagnoses',this)"><span class="icon">🏥</span>Diagnoses & ICD</div>
+  </div>
+  <div class="sidebar-section">
+    <div class="sidebar-label">System</div>
+    <div class="nav-item" onclick="showPage('alerts',this)"><span class="icon">🔔</span>Alerts<span class="notif-dot"></span></div>
+  </div>
+  <div class="sidebar-footer">
+    <div class="user-row">
+      <div class="user-avatar">SA</div>
+      <div><div class="user-name">Super Admin</div><div class="user-role">precise.omniamed.in</div></div>
+    </div>
+  </div>
+</aside>
+
+<!-- MAIN -->
+<div class="main">
+  <div class="topbar">
+    <div>
+      <div class="page-title" id="page-title">Dashboard</div>
+      <div class="page-subtitle" id="page-subtitle">Overview of all activity</div>
+    </div>
+    <div class="topbar-actions">
+      <div class="date-pill">📅 Feb 20, 2026</div>
+      <button class="btn btn-ghost">⬇ Export</button>
+      <button class="btn btn-primary">+ Add Doctor</button>
+    </div>
+  </div>
+
+  <div class="content">
+
+  <!-- ══ OVERVIEW ══ -->
+  <div class="page active" id="page-overview">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#EDE9FE">🎙️</div><div class="stat-change up">↑ 12%</div></div>
+        <div class="stat-value">158</div><div class="stat-label">Total Records This Month</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#D1FAE5">👨‍⚕️</div><div class="stat-change up">↑ 2</div></div>
+        <div class="stat-value">12</div><div class="stat-label">Active Doctors</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#DBEAFE">⚡</div><div class="stat-change up">↑ 8%</div></div>
+        <div class="stat-value">34<span style="font-size:16px;color:var(--text-muted)">s</span></div><div class="stat-label">Avg. Processing Time</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#FEF3C7">✅</div><div class="stat-change up">↑ 3%</div></div>
+        <div class="stat-value">97<span style="font-size:16px;color:var(--text-muted)">%</span></div><div class="stat-label">Success Rate</div>
+      </div>
+    </div>
+
+    <div class="chart-grid">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot"></span> Records Over Time</div>
+          <div class="tab-row"><button class="tab-btn active">Week</button><button class="tab-btn">Month</button><button class="tab-btn">Year</button></div>
+        </div>
+        <canvas id="timelineChart"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--green)"></span> By Doctor</div></div>
+        <canvas id="doctorPieChart"></canvas>
+      </div>
+    </div>
+
+    <div class="chart-grid-3">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--amber)"></span> Top Diagnoses</div></div>
+        <div style="display:flex;flex-direction:column;gap:10px;">
+          <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Cataract PSC/NS</span><span class="mono" style="color:var(--text-secondary)">34</span></div><div class="progress-bar"><div class="progress-fill" style="width:72%"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Conjunctivitis</span><span class="mono" style="color:var(--text-secondary)">22</span></div><div class="progress-bar"><div class="progress-fill" style="width:47%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Glaucoma</span><span class="mono" style="color:var(--text-secondary)">18</span></div><div class="progress-bar"><div class="progress-fill" style="width:38%;background:var(--blue)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Corneal Erosion</span><span class="mono" style="color:var(--text-secondary)">11</span></div><div class="progress-bar"><div class="progress-fill" style="width:23%;background:var(--amber)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12.5px;margin-bottom:5px"><span>Memory Loss (eval.)</span><span class="mono" style="color:var(--text-secondary)">5</span></div><div class="progress-bar"><div class="progress-fill" style="width:11%;background:var(--red)"></div></div></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--blue)"></span> Symptoms</div></div>
+        <canvas id="symptomsChart"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--red)"></span> Speed Distribution</div></div>
+        <canvas id="speedChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header">
+        <div class="card-title"><span class="dot"></span> Doctor Leaderboard — This Month</div>
+        <span class="card-action" onclick="showPage('doctors', document.querySelectorAll('.nav-item')[2])">View all →</span>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>#</th><th>Doctor</th><th>Speciality</th><th>Records</th><th>Avg Speed</th><th>Success</th><th>Trend</th></tr></thead>
+          <tbody>
+            <tr onclick="showPage('doctor-detail', document.querySelectorAll('.nav-item')[3])">
+              <td class="mono" style="color:var(--text-muted)">01</td>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#6C5CE7">JV</div><div><div class="doc-name">Dr. Jayaram V R</div><div class="doc-spec">Ophthalmology</div></div></div></td>
+              <td><span class="badge badge-purple">Ophthal.</span></td>
+              <td class="mono">48</td><td class="mono">45s</td>
+              <td><span class="badge badge-green">99%</span></td>
+              <td><div class="sparkline"><div class="spark-bar" style="height:40%"></div><div class="spark-bar" style="height:55%"></div><div class="spark-bar" style="height:35%"></div><div class="spark-bar" style="height:70%"></div><div class="spark-bar hi" style="height:90%"></div><div class="spark-bar hi" style="height:85%"></div><div class="spark-bar hi" style="height:100%"></div></div></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted)">02</td>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#10B981">NJ</div><div><div class="doc-name">Dr. Navarosh J</div><div class="doc-spec">Ophthalmology</div></div></div></td>
+              <td><span class="badge badge-green">Ophthal.</span></td>
+              <td class="mono">35</td><td class="mono">24s</td>
+              <td><span class="badge badge-green">100%</span></td>
+              <td><div class="sparkline"><div class="spark-bar" style="height:30%"></div><div class="spark-bar" style="height:50%"></div><div class="spark-bar hi" style="height:80%"></div><div class="spark-bar hi" style="height:75%"></div><div class="spark-bar" style="height:60%"></div><div class="spark-bar hi" style="height:90%"></div><div class="spark-bar hi" style="height:95%"></div></div></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted)">03</td>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#3B82F6">AR</div><div><div class="doc-name">Dr. Anitha R</div><div class="doc-spec">General Medicine</div></div></div></td>
+              <td><span class="badge badge-blue">Gen. Med.</span></td>
+              <td class="mono">29</td><td class="mono">31s</td>
+              <td><span class="badge badge-amber">94%</span></td>
+              <td><div class="sparkline"><div class="spark-bar hi" style="height:60%"></div><div class="spark-bar" style="height:40%"></div><div class="spark-bar" style="height:55%"></div><div class="spark-bar hi" style="height:70%"></div><div class="spark-bar" style="height:45%"></div><div class="spark-bar" style="height:65%"></div><div class="spark-bar hi" style="height:80%"></div></div></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted)">04</td>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#F59E0B">SK</div><div><div class="doc-name">Dr. Suresh K</div><div class="doc-spec">Neurology</div></div></div></td>
+              <td><span class="badge badge-amber">Neurology</span></td>
+              <td class="mono">23</td><td class="mono">52s</td>
+              <td><span class="badge badge-amber">91%</span></td>
+              <td><div class="sparkline"><div class="spark-bar" style="height:50%"></div><div class="spark-bar" style="height:45%"></div><div class="spark-bar hi" style="height:65%"></div><div class="spark-bar" style="height:40%"></div><div class="spark-bar hi" style="height:75%"></div><div class="spark-bar" style="height:55%"></div><div class="spark-bar" style="height:60%"></div></div></td>
+            </tr>
+            <tr>
+              <td class="mono" style="color:var(--text-muted)">05</td>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#EF4444">PM</div><div><div class="doc-name">Dr. Priya M</div><div class="doc-spec">Cardiology</div></div></div></td>
+              <td><span class="badge badge-red">Cardiology</span></td>
+              <td class="mono">23</td><td class="mono">38s</td>
+              <td><span class="badge badge-red">87%</span></td>
+              <td><div class="sparkline"><div class="spark-bar hi" style="height:80%"></div><div class="spark-bar" style="height:50%"></div><div class="spark-bar" style="height:35%"></div><div class="spark-bar" style="height:60%"></div><div class="spark-bar hi" style="height:70%"></div><div class="spark-bar" style="height:45%"></div><div class="spark-bar" style="height:55%"></div></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ AI INSIGHTS ══ -->
+  <div class="page" id="page-ai-insights">
+    <div class="alert-strip info" style="margin-bottom:20px">
+      ✨ <strong>6 new AI insights</strong> generated from the last 7 days of transcriptions. Last updated Feb 20, 2026 · 15:47
+    </div>
+    <div class="two-col">
+      <div class="card" style="border-left:3px solid var(--accent)">
+        <div class="card-title" style="margin-bottom:10px">🔁 Recurring Chief Complaints</div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.6"><strong>Watering & discharge</strong> accounts for 38% of all complaints this week — up from 22% last week. Consider whether seasonal allergies or a local irritant is affecting your patient cohort.</p>
+        <div style="margin-top:12px;display:flex;gap:6px;flex-wrap:wrap">
+          <span class="badge badge-purple">Watering × 4.0</span>
+          <span class="badge badge-green">Redness × 1.8</span>
+          <span class="badge badge-blue">Blurred Vision × 1.2</span>
+        </div>
+      </div>
+      <div class="card" style="border-left:3px solid var(--green)">
+        <div class="card-title" style="margin-bottom:10px">⚡ Fastest Processing Doctor</div>
+        <p style="font-size:13px;color:var(--text-secondary);line-height:1.6"><strong>Dr. Navarosh J</strong> averaged a Real-Time Factor of <strong>0.26x</strong> this week — fastest on the platform. Average audio duration: 92s. Processing time: 24s. Consistent output quality.</p>
+        <div style="margin-top:12px"><span class="badge badge-green">0.26x RTF · Excellent</span></div>
+      </div>
+    </div>
+    <div class="two-col">
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#FEF3C7">📉</div>
+        <div>
+          <div class="insight-title">ICD Code Gap Detected</div>
+          <div class="insight-body">34 records this week have diagnoses but <strong>0 ICD codes</strong> attached. The RAG index may need retraining or these cases involve rare codes not yet in the dataset.</div>
+          <div class="insight-chip" style="background:var(--amber-soft);color:#92400e">⚠ Action Needed</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#D1FAE5">🔮</div>
+        <div>
+          <div class="insight-title">Surgery Advice Spike</div>
+          <div class="insight-body">Cataract surgery recommendations up <strong>+40%</strong> vs last month. 18 pending surgical candidates identified. Consider pre-clearing OT slots for upcoming weeks.</div>
+          <div class="insight-chip" style="background:var(--green-soft);color:#065f46">📋 Trend Positive</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#DBEAFE">🧠</div>
+        <div>
+          <div class="insight-title">Unusual Diagnosis Pattern</div>
+          <div class="insight-body"><strong>Memory Loss (under evaluation)</strong> is the sole neurology diagnosis — only 1 record, no follow-up date noted. Flag for Dr. Suresh K to update the record.</div>
+          <div class="insight-chip" style="background:var(--blue-soft);color:#1e40af">🔍 Review Suggested</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#EDE9FE">⏱</div>
+        <div>
+          <div class="insight-title">Long Audios Slowing Throughput</div>
+          <div class="insight-body">Two records had audio > 300s contributing to 45s processing times. Avg for records under 120s is 22s. Consider chunking long consultations for faster turnaround.</div>
+          <div class="insight-chip" style="background:var(--accent-soft);color:var(--accent)">⚙ Optimization Tip</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#FEE2E2">🌐</div>
+        <div>
+          <div class="insight-title">Single IP Dominates API Calls</div>
+          <div class="insight-body">136.185.20.22 is the source of 89% of all API calls. Expected if using a proxy/gateway — if not, verify individual doctor devices are routing correctly.</div>
+          <div class="insight-chip" style="background:var(--red-soft);color:var(--red)">🔒 Check Network</div>
+        </div>
+      </div>
+      <div class="insight-card">
+        <div class="insight-icon" style="background:#D1FAE5">📆</div>
+        <div>
+          <div class="insight-title">Best Day to Record: Tuesday</div>
+          <div class="insight-body">Tuesdays show 3× the records of Mondays with the lowest processing failure rate at 1.2%. Schedule high-volume clinics on Tuesdays for optimal throughput.</div>
+          <div class="insight-chip" style="background:var(--green-soft);color:#065f46">📈 Data Insight</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DOCTORS LIST ══ -->
+  <div class="page" id="page-doctors">
+    <div style="display:flex;gap:12px;margin-bottom:18px;align-items:center">
+      <div class="search-wrap" style="flex:1"><span class="search-icon">🔍</span><input class="search-bar" placeholder="Search doctor name, speciality..."></div>
+      <button class="btn btn-ghost">Filter ▾</button>
+      <button class="btn btn-primary">+ Add Doctor</button>
+    </div>
+    <div class="filter-row">
+      <div class="chip active">All (12)</div>
+      <div class="chip">Ophthalmology (5)</div>
+      <div class="chip">General Medicine (3)</div>
+      <div class="chip">Neurology (2)</div>
+      <div class="chip">Cardiology (2)</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Doctor</th><th>Speciality</th><th>Records</th><th>Avg Proc.</th><th>Success</th><th>ICD Coverage</th><th>Last Active</th><th>Status</th></tr></thead>
+          <tbody>
+            <tr onclick="showPage('doctor-detail', document.querySelectorAll('.nav-item')[3])">
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#6C5CE7">JV</div><div><div class="doc-name">Dr. Jayaram V R</div><div class="doc-spec">MBBS, MS (Ophthal.)</div></div></div></td>
+              <td><span class="badge badge-purple">Ophthalmology</span></td>
+              <td class="mono">48</td><td class="mono">45s</td><td><span class="badge badge-green">99%</span></td>
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div><span class="mono" style="color:var(--text-muted);font-size:11px">65%</span></div></td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Today, 15:42</td>
+              <td><span class="badge badge-green">Active</span></td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#10B981">NJ</div><div><div class="doc-name">Dr. Navarosh J</div><div class="doc-spec">MBBS, DNB (Ophthal.)</div></div></div></td>
+              <td><span class="badge badge-green">Ophthalmology</span></td>
+              <td class="mono">35</td><td class="mono">24s</td><td><span class="badge badge-green">100%</span></td>
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:52%;background:var(--green)"></div></div><span class="mono" style="color:var(--text-muted);font-size:11px">52%</span></div></td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Today, 14:11</td>
+              <td><span class="badge badge-green">Active</span></td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#3B82F6">AR</div><div><div class="doc-name">Dr. Anitha R</div><div class="doc-spec">MBBS, MD</div></div></div></td>
+              <td><span class="badge badge-blue">General Medicine</span></td>
+              <td class="mono">29</td><td class="mono">31s</td><td><span class="badge badge-amber">94%</span></td>
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:78%;background:var(--blue)"></div></div><span class="mono" style="color:var(--text-muted);font-size:11px">78%</span></div></td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Feb 19, 09:30</td>
+              <td><span class="badge badge-green">Active</span></td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#F59E0B">SK</div><div><div class="doc-name">Dr. Suresh K</div><div class="doc-spec">MBBS, DM (Neuro.)</div></div></div></td>
+              <td><span class="badge badge-amber">Neurology</span></td>
+              <td class="mono">23</td><td class="mono">52s</td><td><span class="badge badge-amber">91%</span></td>
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:30%;background:var(--amber)"></div></div><span class="mono" style="color:var(--text-muted);font-size:11px">30%</span></div></td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Feb 18, 16:00</td>
+              <td><span class="badge badge-amber">Idle</span></td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#EF4444">PM</div><div><div class="doc-name">Dr. Priya M</div><div class="doc-spec">MBBS, DM (Cardio.)</div></div></div></td>
+              <td><span class="badge badge-red">Cardiology</span></td>
+              <td class="mono">23</td><td class="mono">38s</td><td><span class="badge badge-red">87%</span></td>
+              <td><div style="display:flex;align-items:center;gap:8px"><div class="progress-bar"><div class="progress-fill" style="width:45%;background:var(--red)"></div></div><span class="mono" style="color:var(--text-muted);font-size:11px">45%</span></div></td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Feb 17, 11:20</td>
+              <td><span class="badge badge-red">Issues</span></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DOCTOR PROFILE ══ -->
+  <div class="page" id="page-doctor-detail">
+    <div class="doc-hero">
+      <div class="doc-hero-avatar" style="background:#6C5CE7">JV</div>
+      <div>
+        <div class="doc-hero-name">Dr. Jayaram V R</div>
+        <div class="doc-hero-meta">Ophthalmology · MBBS, MS · Thiruvananthapuram</div>
+      </div>
+      <div class="doc-hero-stats">
+        <div><div class="doc-stat-val">48</div><div class="doc-stat-label">Records</div></div>
+        <div><div class="doc-stat-val">45s</div><div class="doc-stat-label">Avg Speed</div></div>
+        <div><div class="doc-stat-val">99%</div><div class="doc-stat-label">Success Rate</div></div>
+        <div><div class="doc-stat-val">0.13x</div><div class="doc-stat-label">Avg RTF</div></div>
+      </div>
+      <div style="margin-left:20px"><button class="btn btn-ghost" style="background:rgba(255,255,255,.1);color:#fff;border-color:rgba(255,255,255,.15)">⬇ Export</button></div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot"></span> Weekly Activity</div></div>
+        <canvas id="docActivityChart"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--green)"></span> Complaint Mix</div></div>
+        <canvas id="docComplaintsChart"></canvas>
+      </div>
+    </div>
+
+    <div class="three-col">
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;font-size:13px">🏥 Top Diagnoses</div>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:13px">
+          <div style="display:flex;justify-content:space-between"><span>PSC Cataract (LE)</span><span class="badge badge-purple">18</span></div>
+          <div style="display:flex;justify-content:space-between"><span>NS Grade 1–2</span><span class="badge badge-blue">14</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Corneal Erosion</span><span class="badge badge-amber">8</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Glaucoma (suspect)</span><span class="badge badge-red">5</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Other</span><span class="badge badge-green">3</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;font-size:13px">💊 Advice Breakdown</div>
+        <div style="display:flex;flex-direction:column;gap:9px;font-size:13px">
+          <div style="display:flex;justify-content:space-between"><span>Surgery Advised</span><span class="mono" style="color:var(--text-secondary)">22</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Investigation Ordered</span><span class="mono" style="color:var(--text-secondary)">18</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Treatment Only</span><span class="mono" style="color:var(--text-secondary)">5</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Referrals Made</span><span class="mono" style="color:var(--text-secondary)">3</span></div>
+          <div style="display:flex;justify-content:space-between"><span>Follow-up Set</span><span class="mono" style="color:var(--text-secondary)">12</span></div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title" style="margin-bottom:14px;font-size:13px">📊 Data Quality</div>
+        <div style="display:flex;flex-direction:column;gap:9px">
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>ICD Coverage</span><span class="mono">65%</span></div><div class="progress-bar"><div class="progress-fill" style="width:65%"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Complete Histories</span><span class="mono">82%</span></div><div class="progress-bar"><div class="progress-fill" style="width:82%;background:var(--green)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Follow-up Noted</span><span class="mono">41%</span></div><div class="progress-bar"><div class="progress-fill" style="width:41%;background:var(--amber)"></div></div></div>
+          <div><div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px"><span>Allergy Captured</span><span class="mono">73%</span></div><div class="progress-bar"><div class="progress-fill" style="width:73%;background:var(--blue)"></div></div></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot"></span> Recent Transactions</div></div>
+      <div class="log-row"><div class="log-dot ok"></div><span class="mono" style="color:var(--text-muted);min-width:55px">15:42</span><span style="font-weight:500;font-size:13px;min-width:160px">Dr. Jayaram V R</span><span style="font-size:12.5px;color:var(--text-secondary);flex:1">Decreased vision in left eye, difficulty seeing small things for the past year.</span><span class="mono" style="color:var(--text-muted);margin:0 12px">344s</span><span class="mono" style="color:var(--green)">45s</span></div>
+      <div class="log-row"><div class="log-dot ok"></div><span class="mono" style="color:var(--text-muted);min-width:55px">14:30</span><span style="font-weight:500;font-size:13px;min-width:160px">Dr. Jayaram V R</span><span style="font-size:12.5px;color:var(--text-secondary);flex:1">Blurred vision after reading, headache accompanying.</span><span class="mono" style="color:var(--text-muted);margin:0 12px">210s</span><span class="mono" style="color:var(--green)">28s</span></div>
+      <div class="log-row"><div class="log-dot ok"></div><span class="mono" style="color:var(--text-muted);min-width:55px">11:15</span><span style="font-weight:500;font-size:13px;min-width:160px">Dr. Jayaram V R</span><span style="font-size:12.5px;color:var(--text-secondary);flex:1">Redness in both eyes, watering since 3 days.</span><span class="mono" style="color:var(--text-muted);margin:0 12px">145s</span><span class="mono" style="color:var(--green)">19s</span></div>
+    </div>
+  </div>
+
+  <!-- ══ USAGE ANALYTICS ══ -->
+  <div class="page" id="page-usage">
+    <div class="stat-grid">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#EDE9FE">📡</div><div class="stat-change up">↑ 18%</div></div>
+        <div class="stat-value">1,247</div><div class="stat-label">API Calls (30 days)</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#D1FAE5">⏱</div><div class="stat-change neutral">→ 0%</div></div>
+        <div class="stat-value">31<span style="font-size:16px;color:var(--text-muted)">s</span></div><div class="stat-label">Mean Processing Time</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#DBEAFE">📼</div><div class="stat-change up">↑ 22%</div></div>
+        <div class="stat-value">3.2<span style="font-size:16px;color:var(--text-muted)">hr</span></div><div class="stat-label">Total Audio Processed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#FEE2E2">❌</div><div class="stat-change down">↑ 1%</div></div>
+        <div class="stat-value">38</div><div class="stat-label">Failed Transactions</div>
+      </div>
+    </div>
+
+    <div class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <div class="card-title"><span class="dot"></span> API Calls Over Time</div>
+          <div class="tab-row"><button class="tab-btn active">Day</button><button class="tab-btn">Week</button><button class="tab-btn">Month</button></div>
+        </div>
+        <canvas id="apiCallsChart"></canvas>
+      </div>
+      <div class="card">
+        <div class="card-header"><div class="card-title"><span class="dot" style="background:var(--amber)"></span> Processing Time Percentiles</div></div>
+        <canvas id="procDistChart"></canvas>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-header"><div class="card-title"><span class="dot"></span> Per-Doctor Usage Breakdown</div></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Doctor</th><th>API Calls</th><th>Audio Hrs</th><th>Avg RTF</th><th>P50</th><th>P95</th><th>Errors</th><th>Cost Est.</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#6C5CE7;width:26px;height:26px;font-size:10px">JV</div><span style="font-size:13px;font-weight:500">Dr. Jayaram V R</span></div></td>
+              <td class="mono">387</td><td class="mono">1.2 hr</td><td class="mono">0.13x</td><td class="mono">41s</td><td class="mono">88s</td>
+              <td><span class="badge badge-green">4</span></td><td class="mono">₹2,322</td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#10B981;width:26px;height:26px;font-size:10px">NJ</div><span style="font-size:13px;font-weight:500">Dr. Navarosh J</span></div></td>
+              <td class="mono">284</td><td class="mono">0.7 hr</td><td class="mono">0.26x</td><td class="mono">22s</td><td class="mono">45s</td>
+              <td><span class="badge badge-green">0</span></td><td class="mono">₹1,704</td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#3B82F6;width:26px;height:26px;font-size:10px">AR</div><span style="font-size:13px;font-weight:500">Dr. Anitha R</span></div></td>
+              <td class="mono">231</td><td class="mono">0.6 hr</td><td class="mono">0.21x</td><td class="mono">28s</td><td class="mono">62s</td>
+              <td><span class="badge badge-amber">12</span></td><td class="mono">₹1,386</td>
+            </tr>
+            <tr>
+              <td><div class="doctor-cell"><div class="doc-avatar" style="background:#F59E0B;width:26px;height:26px;font-size:10px">SK</div><span style="font-size:13px;font-weight:500">Dr. Suresh K</span></div></td>
+              <td class="mono">198</td><td class="mono">0.4 hr</td><td class="mono">0.36x</td><td class="mono">48s</td><td class="mono">112s</td>
+              <td><span class="badge badge-red">18</span></td><td class="mono">₹1,188</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ TRANSACTIONS ══ -->
+  <div class="page" id="page-transactions">
+    <div style="display:flex;gap:12px;margin-bottom:16px;align-items:center">
+      <div class="search-wrap" style="flex:1"><span class="search-icon">🔍</span><input class="search-bar" placeholder="Search by complaint, doctor, diagnosis, ICD code..."></div>
+      <button class="btn btn-ghost">Filter ▾</button>
+      <button class="btn btn-ghost">⬇ CSV</button>
+    </div>
+    <div class="filter-row">
+      <div class="chip active">All</div><div class="chip">Success</div><div class="chip">Failed</div><div class="chip">Today</div><div class="chip">This Week</div><div class="chip">Has ICD</div>
+    </div>
+    <div class="card">
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Status</th><th>Doctor</th><th>Chief Complaint</th><th>Diagnosis</th><th>Audio</th><th>Proc.</th><th>RTF</th><th>Time</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-green">✓ OK</span></td>
+              <td style="font-size:12.5px;font-weight:500">Dr. Jayaram V R</td>
+              <td style="font-size:12px;color:var(--text-secondary);max-width:200px">Decreased vision in left eye, difficulty seeing small things for the past year.</td>
+              <td><span class="badge badge-purple" style="font-size:11px">PSC Cataract</span></td>
+              <td class="mono">344s</td><td class="mono">45s</td><td class="mono" style="color:var(--green)">0.13x</td>
+              <td style="font-size:12px;color:var(--text-muted)">Today 15:42</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green">✓ OK</span></td>
+              <td style="font-size:12.5px;font-weight:500">Dr. Navarosh J</td>
+              <td style="font-size:12px;color:var(--text-secondary);max-width:200px">Twitching sensation in the left eye — third episode.</td>
+              <td><span class="badge badge-amber" style="font-size:11px">Pending / IOP</span></td>
+              <td class="mono">92s</td><td class="mono">24s</td><td class="mono" style="color:var(--green)">0.26x</td>
+              <td style="font-size:12px;color:var(--text-muted)">Today 14:11</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green">✓ OK</span></td>
+              <td style="font-size:12.5px;font-weight:500">Dr. Anitha R</td>
+              <td style="font-size:12px;color:var(--text-secondary);max-width:200px">Persistent headache for 2 weeks, neck stiffness.</td>
+              <td><span class="badge badge-blue" style="font-size:11px">Tension Headache</span></td>
+              <td class="mono">180s</td><td class="mono">31s</td><td class="mono" style="color:var(--green)">0.17x</td>
+              <td style="font-size:12px;color:var(--text-muted)">Today 13:50</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-red">✗ Fail</span></td>
+              <td style="font-size:12.5px;font-weight:500">Dr. Suresh K</td>
+              <td style="font-size:12px;color:var(--text-muted)">Audio too short — no medical content detected.</td>
+              <td><span class="badge badge-red" style="font-size:11px">No content</span></td>
+              <td class="mono">4s</td><td class="mono">2s</td><td class="mono" style="color:var(--red)">—</td>
+              <td style="font-size:12px;color:var(--text-muted)">Today 11:00</td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green">✓ OK</span></td>
+              <td style="font-size:12.5px;font-weight:500">Dr. Suresh K</td>
+              <td style="font-size:12px;color:var(--text-secondary);max-width:200px">Memory lapses, forgetting names — worsening over 6 months.</td>
+              <td><span class="badge badge-amber" style="font-size:11px">Memory Loss (eval.)</span></td>
+              <td class="mono">310s</td><td class="mono">52s</td><td class="mono" style="color:var(--amber)">0.17x</td>
+              <td style="font-size:12px;color:var(--text-muted)">Feb 18, 16:00</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ DIAGNOSES & ICD ══ -->
+  <div class="page" id="page-diagnoses">
+    <div class="stat-grid" style="grid-template-columns:repeat(3,1fr)">
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#EDE9FE">🏷</div><div class="stat-change up">↑ 8%</div></div>
+        <div class="stat-value">4</div><div class="stat-label">Unique ICD-11 Diagnoses</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#FEE2E2">⚠️</div></div>
+        <div class="stat-value">34</div><div class="stat-label">Records Missing ICD Codes</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-top"><div class="stat-icon" style="background:#D1FAE5">✅</div></div>
+        <div class="stat-value">65<span style="font-size:16px;color:var(--text-muted)">%</span></div><div class="stat-label">Overall ICD Coverage</div>
+      </div>
+    </div>
+    <div class="alert-strip warn">⚠️ <strong>34 records</strong> have diagnoses but no matching ICD-11 codes. Consider retraining the RAG index or manually reviewing.<button class="btn btn-ghost" style="margin-left:auto;font-size:12px;padding:4px 10px;flex-shrink:0">Review Now</button></div>
+    <div class="alert-strip success">✅ FAISS index active — <strong>~12,400 codes loaded</strong>. Last rebuilt 3 days ago. Vector dim: 768.</div>
+    <div class="card" style="margin-top:16px">
+      <div class="card-header"><div class="card-title"><span class="dot"></span> ICD-11 Code Usage</div><span class="card-action">Export CSV →</span></div>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>ICD-11 Code</th><th>Description</th><th>Records</th><th>Doctors</th><th>Coverage</th></tr></thead>
+          <tbody>
+            <tr>
+              <td><span class="badge badge-purple mono">9B11</span></td>
+              <td style="font-size:13px">Posterior subcapsular cataract</td>
+              <td class="mono">22</td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Jayaram V R, Anitha R</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="min-width:100px"><div class="progress-fill" style="width:72%"></div></div><span class="mono" style="font-size:11px;color:var(--text-muted)">72%</span></div></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-blue mono">9B10</span></td>
+              <td style="font-size:13px">Nuclear cataract (NS)</td>
+              <td class="mono">18</td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Jayaram V R</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="min-width:100px"><div class="progress-fill" style="width:58%;background:var(--blue)"></div></div><span class="mono" style="font-size:11px;color:var(--text-muted)">58%</span></div></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-green mono">AB76</span></td>
+              <td style="font-size:13px">Acute conjunctivitis</td>
+              <td class="mono">11</td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Jayaram V R, Navarosh J</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="min-width:100px"><div class="progress-fill" style="width:44%;background:var(--green)"></div></div><span class="mono" style="font-size:11px;color:var(--text-muted)">44%</span></div></td>
+            </tr>
+            <tr>
+              <td><span class="badge badge-amber mono">MB21</span></td>
+              <td style="font-size:13px">Memory loss, unspecified (under evaluation)</td>
+              <td class="mono">1</td>
+              <td style="font-size:12.5px;color:var(--text-secondary)">Suresh K</td>
+              <td><div style="display:flex;align-items:center;gap:6px"><div class="progress-bar" style="min-width:100px"><div class="progress-fill" style="width:100%;background:var(--amber)"></div></div><span class="mono" style="font-size:11px;color:var(--text-muted)">100%</span></div></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- ══ ALERTS ══ -->
+  <div class="page" id="page-alerts">
+    <div style="display:flex;align-items:center;margin-bottom:20px">
+      <div class="card-title">🔔 Active Alerts <span class="badge badge-red" style="margin-left:8px;font-size:11px">4 unread</span></div>
+      <button class="btn btn-ghost" style="margin-left:auto">Mark all read</button>
+    </div>
+    <div class="alert-strip warn"><div><strong>Dr. Suresh K — High Error Rate</strong><br><span style="font-size:12px">18 failed transactions in the last 7 days. Error rate: 9.1%. Investigate audio quality or setup.</span></div><button class="btn btn-ghost" style="margin-left:auto;font-size:12px;white-space:nowrap;flex-shrink:0">View Doctor →</button></div>
+    <div class="alert-strip warn"><div><strong>ICD Coverage Below 50% for 3 Doctors</strong><br><span style="font-size:12px">Dr. Suresh K (30%), Dr. Priya M (45%), Dr. Navarosh J (52%) — RAG index may not cover these specialities.</span></div><button class="btn btn-ghost" style="margin-left:auto;font-size:12px;white-space:nowrap;flex-shrink:0">Rebuild Index →</button></div>
+    <div class="alert-strip info"><div><strong>New Doctor Pending First Session</strong><br><span style="font-size:12px">Dr. Ramesh P (Dermatology) registered 5 days ago but has not processed any audio yet.</span></div><button class="btn btn-ghost" style="margin-left:auto;font-size:12px;white-space:nowrap;flex-shrink:0">Send Reminder →</button></div>
+    <div class="alert-strip info"><div><strong>Processing Spike on Dec 7</strong><br><span style="font-size:12px">25 records processed with avg 52s vs normal 31s. Possible server load issue. No action needed.</span></div></div>
+    <div class="alert-strip success"><div><strong>FAISS Index Rebuilt Successfully</strong><br><span style="font-size:12px">ICD-11 index rebuilt Feb 17. 12,400 codes indexed. Build time: 4m 12s. Vector dim: 768.</span></div></div>
+  </div>
+
+  </div><!-- /content -->
+</div><!-- /main -->
+</div><!-- /layout -->
+
+<script>
+const meta = {
+  'overview':      { title:'Dashboard',               subtitle:'Overview of all activity' },
+  'ai-insights':   { title:'AI Insights',              subtitle:'Auto-generated from recent transcriptions' },
+  'doctors':       { title:'All Doctors',              subtitle:'Manage and monitor doctor accounts' },
+  'doctor-detail': { title:'Dr. Jayaram V R',          subtitle:'Ophthalmology · Individual performance' },
+  'usage':         { title:'Usage Analytics',          subtitle:'API calls, processing time, and cost' },
+  'transactions':  { title:'Transactions',             subtitle:'Full log of all audio processing jobs' },
+  'diagnoses':     { title:'Diagnoses & ICD Codes',    subtitle:'ICD-11 coverage and mapping' },
+  'alerts':        { title:'Alerts',                   subtitle:'4 items require attention' },
+};
+
+function showPage(id, el) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + id).classList.add('active');
+  if (el) el.classList.add('active');
+  document.getElementById('page-title').textContent = meta[id]?.title || id;
+  document.getElementById('page-subtitle').textContent = meta[id]?.subtitle || '';
+  document.querySelector('.main').scrollTop = 0;
+}
+
+document.querySelectorAll('.tab-btn').forEach(btn => {
+  btn.addEventListener('click', () => {
+    btn.closest('.tab-row').querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  });
+});
+document.querySelectorAll('.chip').forEach(chip => {
+  chip.addEventListener('click', () => {
+    chip.closest('.filter-row').querySelectorAll('.chip').forEach(c => c.classList.remove('active'));
+    chip.classList.add('active');
+  });
+});
+
+// Charts
+Chart.defaults.font.family = 'DM Sans';
+Chart.defaults.color = '#9CA3AF';
+const AC = '#6C5CE7', GR = '#10B981', AM = '#F59E0B', BL = '#3B82F6', RD = '#EF4444';
+
+function grad(ctx, c) {
+  const g = ctx.createLinearGradient(0,0,0,200);
+  g.addColorStop(0, c+'30'); g.addColorStop(1, c+'00'); return g;
+}
+
+// Timeline
+const tl = document.getElementById('timelineChart').getContext('2d');
+new Chart(tl, { type:'line', data:{ labels:['Nov 19','Nov 22','Nov 25','Dec 1','Dec 4','Dec 7','Dec 10','Dec 13','Dec 19','Dec 25','Dec 31','Jan 6','Jan 12','Jan 18','Feb 1','Feb 7','Feb 13','Feb 20'],
+  datasets:[{ label:'Records', data:[1,3,4,4,6,25,11,11,5,3,14,8,7,5,9,12,8,10], fill:true, backgroundColor:grad(tl,AC), borderColor:AC, borderWidth:2, pointRadius:2.5, tension:.4 },
+    { label:'Trend', data:[2,3,3,5,8,12,9,8,6,5,8,6,7,7,8,10,9,9], fill:false, borderColor:GR, borderWidth:1.5, pointRadius:0, borderDash:[4,4], tension:.4 }]
+}, options:{ plugins:{ legend:{ position:'bottom', labels:{ boxWidth:9, font:{ size:11 } } } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:10 }, maxTicksLimit:8, maxRotation:0 } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:10 } } } } } });
+
+// Doctor pie
+new Chart(document.getElementById('doctorPieChart').getContext('2d'), { type:'doughnut', data:{ labels:['Jayaram V R','Navarosh J','Anitha R','Suresh K','Priya M','Others'], datasets:[{ data:[48,35,29,23,23,20], backgroundColor:[AC,GR,BL,AM,RD,'#E5E7EB'], borderWidth:0, hoverOffset:4 }] }, options:{ cutout:'65%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:9, font:{ size:10 }, padding:8 } } } } });
+
+// Symptoms
+new Chart(document.getElementById('symptomsChart').getContext('2d'), { type:'bar', data:{ labels:['Watering','Redness','Blurred','Discharge','Dec.Vis','Twitch'], datasets:[{ data:[4,1.8,1.2,2.2,1.5,0.8], backgroundColor:[AC,GR,BL,AM,RD,'#A78BFA'], borderRadius:4 }] }, options:{ plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:10 } } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:10 } } } } } });
+
+// Speed dist
+new Chart(document.getElementById('speedChart').getContext('2d'), { type:'bar', data:{ labels:['<15s','15–30s','30–45s','45–60s','60–90s','>90s'], datasets:[{ data:[12,45,38,22,18,8], backgroundColor:[GR,GR,BL,AM,AM,RD], borderRadius:4 }] }, options:{ plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:10 } } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:10 } } } } } });
+
+// Doc activity
+new Chart(document.getElementById('docActivityChart').getContext('2d'), { type:'bar', data:{ labels:['Mon','Tue','Wed','Thu','Fri','Sat','Sun'], datasets:[{ label:'Records', data:[4,9,6,11,8,6,4], backgroundColor:AC+'AA', borderRadius:4 }] }, options:{ plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:11 } } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:11 } } } } } });
+
+// Doc complaints
+new Chart(document.getElementById('docComplaintsChart').getContext('2d'), { type:'doughnut', data:{ labels:['Decreased Vision','Watering','Redness','Cataract F/U','Other'], datasets:[{ data:[32,22,18,15,13], backgroundColor:[AC,GR,BL,AM,RD], borderWidth:0 }] }, options:{ cutout:'60%', plugins:{ legend:{ position:'bottom', labels:{ boxWidth:9, font:{ size:10 }, padding:8 } } } } });
+
+// API calls
+const api = document.getElementById('apiCallsChart').getContext('2d');
+new Chart(api, { type:'line', data:{ labels:['Jan 20','Jan 24','Jan 28','Feb 1','Feb 5','Feb 9','Feb 13','Feb 17','Feb 20'], datasets:[{ data:[28,35,22,45,38,55,42,48,52], fill:true, backgroundColor:grad(api,AC), borderColor:AC, borderWidth:2, pointRadius:3, tension:.4 }] }, options:{ plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:10 } } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:10 } } } } } });
+
+// Proc dist
+new Chart(document.getElementById('procDistChart').getContext('2d'), { type:'bar', data:{ labels:['P10','P25','P50','P75','P90','P95','P99'], datasets:[{ label:'sec', data:[12,18,31,44,62,88,145], backgroundColor:[GR,GR,BL,BL,AM,AM,RD], borderRadius:4 }] }, options:{ plugins:{ legend:{ display:false } }, scales:{ x:{ grid:{ display:false }, ticks:{ font:{ size:11 } } }, y:{ grid:{ color:'#F3F4F6' }, ticks:{ font:{ size:10 }, callback: v => v+'s' } } } } });
+</script>
+</body>
+</html>
